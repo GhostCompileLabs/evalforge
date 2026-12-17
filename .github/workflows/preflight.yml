@@ -6,6 +6,14 @@ on:
         description: "Run one Claude and one GPT task, with a $0.10 estimated spend cap"
         type: boolean
         default: false
+      models:
+        description: "Providers to check (diagnostic retry can check just GPT)"
+        type: choice
+        options:
+          - claude,gpt
+          - gpt
+          - claude
+        default: claude,gpt
 permissions:
   contents: read
 jobs:
@@ -23,7 +31,8 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: evalforge run --tasks tasks --frameworks raw --models claude,gpt --tasks-limit 1 --budget-usd 0.10
+          PREFLIGHT_MODELS: ${{ inputs.models }}
+        run: evalforge run --tasks tasks --frameworks raw --models "$PREFLIGHT_MODELS" --tasks-limit 1 --budget-usd 0.09
       - name: Retain traces
         if: always()
         uses: actions/upload-artifact@v4
