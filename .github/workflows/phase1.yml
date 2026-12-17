@@ -1,0 +1,48 @@
+name: Phase 1 harness
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live_claude:
+        description: "Run three tasks with the real Claude API (uses paid API credits)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e .
+      - run: evalforge --help
+      - run: python -m unittest discover -s tests -v
+  live-claude:
+    if: github.event_name == 'workflow_dispatch' && inputs.live_claude
+    needs: test
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e .
+      - name: Run three real tasks
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: evalforge run --tasks tasks/ --frameworks raw --models claude --tasks-limit 3
+      - name: Retain traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase1-live-claude-traces
+          path: results/traces/
+          if-no-files-found: error
