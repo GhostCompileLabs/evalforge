@@ -1,0 +1,20 @@
+{
+  "id": "retrieval-10",
+  "category": "retrieval",
+  "prompt": "Find the current service record and return a JSON object with day, time_utc, duration_minutes (integer), source_id. Use document tools.",
+  "expected_outcome": {
+    "answer": {
+      "day": "Tuesday",
+      "time_utc": "03:00",
+      "duration_minutes": 45,
+      "source_id": "current"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "current": "Current service window is Tuesday at 03:00 UTC, lasting 45 minutes.",
+      "archive": "Old service window Friday at 02:00 UTC."
+    }
+  }
+}
