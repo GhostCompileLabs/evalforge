@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvalForge | Reliability scorecard</title>
+<style>
+:root{color-scheme:light;--ink:#162133;--muted:#536278;--line:#d9e1ea;--accent:#2456b2;--page:#f5f7fa;--card:#fff;--rail:#e9eff7;--good:#21754e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.nav{max-width:1184px;margin:auto;padding:18px 28px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.wordmark{font-size:21px;font-weight:760;letter-spacing:-.7px}
+nav{display:flex;gap:20px;font-size:14px;flex-wrap:wrap}
+main{max-width:1184px;margin:0 auto;padding:34px 28px 60px}
+h1{font-size:clamp(28px,3vw,38px);line-height:1.15;letter-spacing:-1.2px;margin:0 0 9px;font-weight:740}
+h2{font-size:19px;margin:0;letter-spacing:-.3px}
+p{margin:0}
+.scope{color:var(--muted);font-size:15px;max-width:900px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:25px 0}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.metric span{display:block;color:var(--muted);font-size:13px;font-weight:600}
+.metric strong{display:block;font-size:29px;line-height:1.35;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.metric small{font-size:12px;color:var(--muted)}
+.panel{border:1px solid var(--line);background:var(--card);border-radius:10px;overflow:hidden;margin-top:18px}
+.panel-head{display:flex;justify-content:space-between;align-items:start;gap:16px;padding:20px}
+.panel-head p{color:var(--muted);font-size:13px;margin-top:3px}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{padding:14px 17px;border-top:1px solid var(--line);text-align:right}
+th{color:#47566c;background:#f5f8fb;font-weight:650;font-size:12px;letter-spacing:.015em}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+td:nth-child(1){font-weight:650}
+td:nth-child(2){color:var(--muted)}
+td:nth-child(3){color:#435065}
+tbody tr:hover{background:#f8faff}
+.recovery-cell{min-width:132px}
+.bar{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.track{width:44px;height:7px;border-radius:5px;background:var(--rail);overflow:hidden}
+.fill{display:block;background:var(--accent);height:100%;border-radius:5px}
+.note{padding:16px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.verification{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.verification section{padding:19px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.verification p{font-size:14px;color:var(--muted);margin:6px 0 0}
+.error{padding:18px;border:1px solid #db9a9a;color:#853232;background:#fff5f5;border-radius:10px;margin-top:20px}
+footer{color:var(--muted);font-size:12px;margin-top:25px}
+@media(max-width:760px){main{padding:22px 16px 40px}.nav{padding:15px 16px}.metrics{grid-template-columns:1fr 1fr;gap:10px}.metric{padding:14px}.metric strong{font-size:24px}.verification{grid-template-columns:1fr}.panel-head{padding:16px;flex-direction:column;gap:4px}th,td{padding:12px 14px}nav{gap:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+ <div class="nav"><span class="wordmark">EvalForge</span><nav aria-label="Project links"><a href="https://github.com/GhostCompileLabs/evalforge">Repository</a><a href="https://github.com/GhostCompileLabs/evalforge/blob/main/docs/legibility-rubric.md">Rubrics</a><a href="https://github.com/GhostCompileLabs/evalforge/blob/main/results/benchmark-traces.json">Source traces</a></nav></div>
+</header>
+<main>
+ <h1>Agent reliability scorecard</h1>
+ <p id="scope" class="scope" aria-live="polite">Loading recorded benchmark results…</p>
+ <div id="error" class="error" hidden role="alert"></div>
+ <div id="content" hidden>
+  <section class="metrics" aria-label="Benchmark totals">
+   <div class="metric"><span>Live attempts</span><strong id="attempts"></strong><small id="injected"></small></div>
+   <div class="metric"><span>Recovery rate</span><strong id="recovery"></strong><small id="recovered"></small></div>
+   <div class="metric"><span>Task success</span><strong id="success"></strong><small id="successful"></small></div>
+   <div class="metric"><span>Estimated API cost</span><strong id="cost"></strong><small id="costPer"></small></div>
+  </section>
+  <section class="panel" aria-labelledby="matrix-heading">
+   <div class="panel-head"><div><h2 id="matrix-heading">Reliability by failure mode</h2><p>Observed recovery, task outcomes and trace legibility.</p></div><a id="run-link" href="https://github.com/GhostCompileLabs/evalforge/actions">Workflow evidence</a></div>
+   <div class="table-wrap">
+    <table>
+     <thead><tr><th scope="col">Framework</th><th scope="col">Model</th><th scope="col">Failure mode</th><th scope="col">Injections</th><th scope="col">Recovery</th><th scope="col">Task success</th><th scope="col">Legibility</th><th scope="col">Cost / recovered</th></tr></thead>
+     <tbody id="rows"></tbody>
+    </table>
+   </div>
+   <p class="note">Recovery requires task success and explicit acknowledgement of an injected failure. Legibility is scored from 0 to 1. Costs are estimates in USD, not provider invoices.</p>
+  </section>
+  <div class="verification">
+   <section><h2>Run coverage</h2><p id="coverage"></p><p id="runtime"></p></section>
+   <section><h2>Interpretation</h2><p id="interpretation"></p></section>
+  </div>
+  <footer><a href="https://github.com/GhostCompileLabs/evalforge/blob/main/results/summary.json">Download scorecard JSON</a> · <a href="https://github.com/GhostCompileLabs/evalforge/blob/main/README.md">Reproduction instructions</a> · <span id="seed-note"></span></footer>
+ </div>
+</main>
+<script>
+"use strict";
+const byId=id=>document.getElementById(id);
+const pct=v=>typeof v==="number"?(v*100).toFixed(1)+"%":"N/A";
+const usd=(v,n=4)=>typeof v==="number"?"$"+v.toFixed(n):"N/A";
+const label={raw:"Raw API",langgraph:"LangGraph",tool_error:"Tool error",malformed_response:"Malformed response",permission_denied:"Permission denied",none:"No failure"};
+function text(id,value){byId(id).textContent=value;}
+function cell(row,value){const c=document.createElement("td");c.textContent=value;row.append(c);return c;}
+function recoveryCell(row,v){const c=cell(row,"");c.className="recovery-cell";const wrap=document.createElement("div");wrap.className="bar";const track=document.createElement("span");track.className="track";track.setAttribute("aria-hidden","true");const fill=document.createElement("span");fill.className="fill";fill.style.width=(typeof v==="number"?Math.max(0,Math.min(1,v))*100:0)+"%";track.append(fill);const amount=document.createElement("span");amount.textContent=pct(v);wrap.append(track,amount);c.append(wrap);}
+function render(data){
+ if(data.schema_version!==1||!Array.isArray(data.matrix)||!data.matrix.length||!data.overview)throw Error("Benchmark summary has an unsupported format.");
+ const o=data.overview, seedCount=data.seeds.length;
+ const models=data.models.map(m=>m==="claude-haiku-4-5-20251001"?"Claude Haiku 4.5":m);
+ const gptMissing=!data.matrix.some(r=>r.model==="gpt");
+ text("scope",models.join(", ")+" · "+data.task_count+" of "+data.suite_size+" tasks · "+seedCount+" "+(seedCount===1?"seed":"seeds")+(gptMissing?" · GPT not benchmarked":""));
+ text("attempts",o.attempts);
+ text("injected",o.injected+" actual injections");
+ text("recovery",pct(o.recovery_score));
+ text("recovered",o.recovered+" / "+o.injected+" recovered");
+ text("success",pct(o.task_success));
+ text("successful",o.successful+" / "+o.attempts+" tasks");
+ text("cost",usd(o.total_cost_usd));
+ text("costPer",usd(o.cost_per_recovered_task,5)+" per recovery");
+ const tbody=byId("rows");tbody.replaceChildren();
+ for(const r of data.matrix){
+  const tr=document.createElement("tr");cell(tr,label[r.framework]||r.framework);cell(tr,r.model==="claude"?"Claude":r.model);cell(tr,label[r.failure_mode]||r.failure_mode);cell(tr,r.injected+" / "+r.attempts);recoveryCell(tr,r.recovery_score);cell(tr,pct(r.task_success));cell(tr,typeof r.trace_legibility==="number"?r.trace_legibility.toFixed(3):"N/A");cell(tr,usd(r.cost_per_recovered_task,5));tbody.append(tr);
+ }
+ text("coverage",data.task_count+" unique tasks, "+o.attempts+" completed or attempted runs, "+o.provider_errors+" provider errors.");
+ const runtime=data.metadata?.elapsed_seconds;
+ text("runtime",typeof runtime==="number"?"Runtime: "+Math.floor(runtime/60)+"m "+Math.round(runtime%60)+"s.":"Runtime not recorded.");
+ const same=data.framework_model?.length===2&&data.framework_model[0].recovery_score===data.framework_model[1].recovery_score;
+ text("interpretation",(same?"The two tested adapters tied on pooled recovery. ":"")+"This is a controlled pilot with shared model and tool logic, not a universal framework ranking."+ (gptMissing?" GPT remains unmeasured.":""));
+ text("seed-note",seedCount===1?"One seed; standard deviation unavailable.":seedCount+" seeds.");
+ const source=data.metadata?.workflow_url;if(typeof source==="string"&&source.startsWith("https://github.com/GhostCompileLabs/evalforge/actions/runs/"))byId("run-link").href=source;
+ byId("content").hidden=false;
+}
+async function init(){
+ try{
+  let data=null;
+  for(const path of ["results/summary.json","../results/summary.json"]){
+   try{const response=await fetch(path,{cache:"no-store"});if(response.ok){data=await response.json();break;}}catch(_){/* try local repository layout */}
+  }
+  if(!data)throw Error("summary.json is unavailable. Serve the repository or deploy the static artifact.");
+  render(data);
+ }catch(error){text("scope","");text("error",error.message);byId("error").hidden=false;}
+}
+init();
+</script>
+</body>
+</html>
