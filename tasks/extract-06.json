@@ -1,0 +1,18 @@
+{
+  "id": "extract-06",
+  "category": "structured_extraction",
+  "prompt": "Read the inventory record through the document tools and extract JSON fields sku, units (integer), warehouse.",
+  "expected_outcome": {
+    "answer": {
+      "sku": "Z19-K",
+      "units": 38,
+      "warehouse": "A2"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "record": "SKU=Z19-K; units=38; warehouse=A2"
+    }
+  }
+}
