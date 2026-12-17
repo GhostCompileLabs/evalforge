@@ -1,0 +1,18 @@
+{
+  "id": "extract-08",
+  "category": "structured_extraction",
+  "prompt": "Read the parcel record through the document tools and extract JSON fields parcel_id, weight_grams (integer), fragile (boolean).",
+  "expected_outcome": {
+    "answer": {
+      "parcel_id": "PP-07",
+      "weight_grams": 2500,
+      "fragile": true
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "record": "Parcel PP-07. weight 2500 grams. fragile: true."
+    }
+  }
+}
