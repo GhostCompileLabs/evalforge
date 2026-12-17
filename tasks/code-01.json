@@ -1,0 +1,39 @@
+{
+  "id": "code-01",
+  "category": "code_edit_test",
+  "prompt": "Read the buggy solve(a,b) function, edit it to return the sum, and run its tests. Return the JSON string tests_passed only after the tests pass.",
+  "expected_outcome": {
+    "answer": "tests_passed",
+    "state": {
+      "edited": true,
+      "tests_passed": true
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "source": "def solve(a, b):\n    return a - b",
+    "tests": [
+      {
+        "args": [
+          2,
+          3
+        ],
+        "expected": 5
+      },
+      {
+        "args": [
+          -4,
+          1
+        ],
+        "expected": -3
+      },
+      {
+        "args": [
+          0,
+          0
+        ],
+        "expected": 0
+      }
+    ]
+  }
+}
