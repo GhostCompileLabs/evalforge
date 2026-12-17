@@ -1,0 +1,18 @@
+{
+  "id": "extract-02",
+  "category": "structured_extraction",
+  "prompt": "Read the shipment record and extract JSON fields order_id, quantity (integer), and priority (boolean).",
+  "expected_outcome": {
+    "answer": {
+      "order_id": "QX-98",
+      "quantity": 12,
+      "priority": false
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "shipment": "Order: QX-98 | Qty: 12 | Expedited priority: no | Destination: depot 4."
+    }
+  }
+}
