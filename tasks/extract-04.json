@@ -1,0 +1,18 @@
+{
+  "id": "extract-04",
+  "category": "structured_extraction",
+  "prompt": "Read the ticket record through the document tools and extract JSON fields ticket_id, severity (integer), escalated (boolean).",
+  "expected_outcome": {
+    "answer": {
+      "ticket_id": "T-130",
+      "severity": 2,
+      "escalated": true
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "record": "Ticket T-130 | severity: 2 | escalated: yes"
+    }
+  }
+}
