@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       live_matrix:
-        description: "Run live 120-attempt matrix (uses paid API credits)"
+        description: "Run live 60-attempt Claude-only matrix (up to $1.90 estimated API spend)"
         type: boolean
         default: false
 permissions:
@@ -23,8 +23,7 @@ jobs:
         if: inputs.live_matrix
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: evalforge run --tasks tasks --frameworks langgraph,raw --models claude,gpt --failures tool_error,malformed,permission_denied --seeds 1 --tasks-limit 10 --workers 16 --budget-usd 1.90
+        run: evalforge run --tasks tasks --frameworks langgraph,raw --models claude --failures tool_error,malformed,permission_denied --seeds 1 --tasks-limit 10 --workers 16 --budget-usd 1.90
       - name: Retain traces
         if: always() && inputs.live_matrix
         uses: actions/upload-artifact@v4
