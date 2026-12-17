@@ -18,6 +18,8 @@ class Step:
     latency_ms: float
     raw_response: str | None = None
     error: str | None = None
+    injected_failure: bool = False
+    acknowledged_error: bool = False
 
 
 @dataclass
@@ -32,6 +34,10 @@ class Trace:
     final_answer: Any = None
     final_state: dict[str, Any] = field(default_factory=dict)
     error: str | None = None
+    seed: int = 0
+    failure_mode: str = "none"
+    failure_selected: bool = False
+    failure_event: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
