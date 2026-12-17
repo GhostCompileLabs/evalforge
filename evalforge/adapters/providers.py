@@ -111,7 +111,23 @@ class HTTPModelClient:
                 body = json.load(response)
                 return body
         except HTTPError as exc:
-            raise ProviderError(f"{self.alias} HTTP {exc.code}") from None
+            # Preserve only known non-sensitive provider classifications, not arbitrary bodies.
+            known = {"insufficient_quota", "credit_balance_exhausted", "rate_limit_exceeded",
+                     "organization_usage_limit_exceeded", "organization_spend_limit_exceeded",
+                     "project_spend_limit_exceeded", "api_key_spend_limit_exceeded",
+                     "billing_hard_limit_reached", "invalid_api_key", "model_not_found",
+                     "rate_limit_error", "authentication_error", "invalid_request_error"}
+            classification = None
+            try:
+                error = json.loads(exc.read(8192)).get("error", {})
+                for field in ("code", "type"):
+                    if isinstance(error, dict) and error.get(field) in known:
+                        classification = error[field]
+                        break
+            except (OSError, ValueError, TypeError, AttributeError):
+                pass
+            suffix = f" ({classification})" if classification else ""
+            raise ProviderError(f"{self.alias} HTTP {exc.code}{suffix}") from None
         except (URLError, TimeoutError, OSError) as exc:
             raise ProviderError(f"{self.alias} transport error ({type(exc).__name__})") from None
         except (ValueError, TypeError):
