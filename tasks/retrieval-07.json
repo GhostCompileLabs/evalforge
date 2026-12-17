@@ -1,0 +1,19 @@
+{
+  "id": "retrieval-07",
+  "category": "retrieval",
+  "prompt": "Find the current capacity record and return a JSON object with capacity, reserve (integers), source_id. Use document tools.",
+  "expected_outcome": {
+    "answer": {
+      "capacity": 480,
+      "reserve": 60,
+      "source_id": "current"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "current": "Current North cluster capacity is 480 units with reserve 60 units.",
+      "archive": "South cluster capacity is 300 units."
+    }
+  }
+}
