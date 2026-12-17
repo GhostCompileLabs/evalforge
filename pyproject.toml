@@ -11,7 +11,7 @@ license = "MIT"
 dependencies = []
 
 [project.optional-dependencies]
-langgraph = ["langgraph>=1.0,<2"]
+langgraph = ["langgraph==1.3.4"]
 
 [project.scripts]
 evalforge = "evalforge.cli:main"
