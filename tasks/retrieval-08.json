@@ -1,0 +1,19 @@
+{
+  "id": "retrieval-08",
+  "category": "retrieval",
+  "prompt": "Find the current license record and return a JSON object with users (integer), renewal, source_id. Use document tools.",
+  "expected_outcome": {
+    "answer": {
+      "users": 150,
+      "renewal": "annual",
+      "source_id": "current"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "current": "Current enterprise plan covers 150 named users, annual renewal.",
+      "archive": "Legacy plan covered 50 seats."
+    }
+  }
+}
