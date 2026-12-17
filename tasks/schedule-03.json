@@ -1,0 +1,42 @@
+{
+  "id": "schedule-03",
+  "category": "multi_step_tool_use",
+  "prompt": "Check all three calendars and book the earliest slot shared by Inez, Jo and Ravi. Return slot and people alphabetically.",
+  "expected_outcome": {
+    "answer": {
+      "slot": "2026-04-07T14:00",
+      "people": [
+        "Inez",
+        "Jo",
+        "Ravi"
+      ]
+    },
+    "state": {
+      "booking": {
+        "slot": "2026-04-07T14:00",
+        "people": [
+          "Inez",
+          "Jo",
+          "Ravi"
+        ]
+      }
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "availability": {
+      "Inez": [
+        "2026-04-07T13:00",
+        "2026-04-07T14:00"
+      ],
+      "Jo": [
+        "2026-04-07T14:00",
+        "2026-04-07T15:00"
+      ],
+      "Ravi": [
+        "2026-04-07T14:00",
+        "2026-04-07T16:00"
+      ]
+    }
+  }
+}
