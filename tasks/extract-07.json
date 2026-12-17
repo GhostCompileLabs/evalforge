@@ -1,0 +1,18 @@
+{
+  "id": "extract-07",
+  "category": "structured_extraction",
+  "prompt": "Read the event record through the document tools and extract JSON fields event_id, start (YYYY-MM-DDTHH:MMZ), seats (integer).",
+  "expected_outcome": {
+    "answer": {
+      "event_id": "AT-9",
+      "start": "2026-07-11T13:30Z",
+      "seats": 120
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "record": "Event AT-9. Start: 2026-07-11 13:30 UTC. seats 120."
+    }
+  }
+}
