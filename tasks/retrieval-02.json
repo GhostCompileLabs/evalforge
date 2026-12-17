@@ -1,0 +1,19 @@
+{
+  "id": "retrieval-02",
+  "category": "retrieval",
+  "prompt": "Read the relevant documents and summarize the backup policy as JSON: retention_days (integer), frequency, and source_id.",
+  "expected_outcome": {
+    "answer": {
+      "retention_days": 30,
+      "frequency": "daily",
+      "source_id": "backup-policy"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "backup-policy": "Production backups run daily at midnight UTC and are retained for 30 days.",
+      "archived-policy": "Retired staging policy: weekly backups retained for 7 days."
+    }
+  }
+}
