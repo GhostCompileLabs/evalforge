@@ -1,0 +1,19 @@
+{
+  "id": "retrieval-05",
+  "category": "retrieval",
+  "prompt": "Find the current release record and return a JSON object with version, date (YYYY-MM-DD), source_id. Use document tools.",
+  "expected_outcome": {
+    "answer": {
+      "version": "3.1",
+      "date": "2026-05-08",
+      "source_id": "current"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "current": "Beacon version 3.1 ships on 2026-05-08.",
+      "archive": "Beacon version 2.9 shipped in 2025."
+    }
+  }
+}
