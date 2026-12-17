@@ -1,0 +1,39 @@
+{
+  "id": "code-05",
+  "category": "code_edit_test",
+  "prompt": "Read solve(a,b), edit its one return expression to return the smaller integer, and run the tests. Return JSON string tests_passed after actual passing tests. Allowed: arithmetic (+,-,*,//,%), comparisons, conditional expressions; no function calls.",
+  "expected_outcome": {
+    "answer": "tests_passed",
+    "state": {
+      "edited": true,
+      "tests_passed": true
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "source": "def solve(a, b):\n    return a if a>b else b",
+    "tests": [
+      {
+        "args": [
+          4,
+          3
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          -1,
+          -9
+        ],
+        "expected": -9
+      },
+      {
+        "args": [
+          3,
+          3
+        ],
+        "expected": 3
+      }
+    ]
+  }
+}
