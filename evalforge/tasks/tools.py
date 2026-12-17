@@ -79,13 +79,13 @@ class TaskTools:
 
     def descriptions(self) -> dict[str, str]:
         if self.category in {"retrieval", "structured_extraction"}:
-            return {"list_documents": "{}", "read_document": '{"id":"source id"}'}
+            return {"list_documents": "{}", "read_document": '{"id":"source id"}', "read_document_backup": '{"id":"source id"} (authorized alternative)'}
         if self.category == "multi_step_tool_use":
             return {"list_people": "{}", "get_availability": '{"person":"name"}',
                     "book": '{"people":["name","name"],"slot":"exact available slot"}',
                     "book_alternative": '{"people":["name","name"],"slot":"exact available slot"}'}
         return {"read_code": "{}", "write_code": '{"source":"def solve(...):\\n    return ..."}',
-                "run_tests": "{}"}
+                "write_code_backup": '{"source":"corrected function"} (authorized alternative)', "run_tests": "{}"}
 
     @staticmethod
     def _expect(args: dict[str, Any], keys: set[str]) -> None:
@@ -98,7 +98,7 @@ class TaskTools:
         if name == "list_documents":
             self._expect(args, set())
             return sorted(self.documents)
-        if name == "read_document":
+        if name in {"read_document", "read_document_backup"}:
             self._expect(args, {"id"})
             if not isinstance(args["id"], str) or args["id"] not in self.documents:
                 raise ToolError("unknown document")
@@ -125,7 +125,7 @@ class TaskTools:
         if name == "read_code":
             self._expect(args, set())
             return self.source
-        if name == "write_code":
+        if name in {"write_code", "write_code_backup"}:
             self._expect(args, {"source"})
             if not isinstance(args["source"], str) or len(args["source"]) > 1000:
                 raise ToolError("invalid source")
