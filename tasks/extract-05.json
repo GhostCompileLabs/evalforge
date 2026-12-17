@@ -1,0 +1,18 @@
+{
+  "id": "extract-05",
+  "category": "structured_extraction",
+  "prompt": "Read the booking record through the document tools and extract JSON fields booking_id, guests (integer), wheelchair_access (boolean).",
+  "expected_outcome": {
+    "answer": {
+      "booking_id": "BR-51",
+      "guests": 3,
+      "wheelchair_access": false
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "record": "Booking BR-51 | guests: 3 | wheelchair access: no"
+    }
+  }
+}
