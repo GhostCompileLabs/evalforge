@@ -111,6 +111,17 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(ConfigurationError):
                 HTTPModelClient("gpt")
 
+    def test_provider_error_classification(self):
+        import io
+        from urllib.error import HTTPError
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "fixture-only"}, clear=True):
+            client = HTTPModelClient("gpt")
+            err = HTTPError(client.url, 429, "Too Many Requests", {}, io.BytesIO(
+                b'{"error":{"code":"insufficient_quota","message":"private provider detail"}}'))
+            with patch("evalforge.adapters.providers.urlopen", side_effect=err):
+                with self.assertRaisesRegex(ProviderError, r"gpt HTTP 429 \(insufficient_quota\)"):
+                    client.complete("system", [{"role":"user", "content":"test"}])
+
     def test_provider_wire_format(self):
         with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-only", "OPENAI_API_KEY": "test-only"}, clear=True):
             claude = HTTPModelClient("claude")
