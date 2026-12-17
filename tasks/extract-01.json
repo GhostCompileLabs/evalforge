@@ -1,0 +1,18 @@
+{
+  "id": "extract-01",
+  "category": "structured_extraction",
+  "prompt": "Read the invoice text and extract exact JSON fields invoice_id, amount_cents (integer), and currency.",
+  "expected_outcome": {
+    "answer": {
+      "invoice_id": "INV-204",
+      "amount_cents": 12550,
+      "currency": "USD"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "invoice": "Invoice INV-204. Total due: USD 125.50. Paid: no."
+    }
+  }
+}
