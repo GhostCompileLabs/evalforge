@@ -1,0 +1,19 @@
+{
+  "id": "retrieval-03",
+  "category": "retrieval",
+  "prompt": "Find the current support escalation rule and report JSON containing threshold_minutes (integer), recipient, and source_id.",
+  "expected_outcome": {
+    "answer": {
+      "threshold_minutes": 15,
+      "recipient": "on-call lead",
+      "source_id": "support-current"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "support-current": "For a severity-one incident, escalate after 15 minutes to the on-call lead.",
+      "support-legacy": "Archived procedure: escalation after 60 minutes to help desk."
+    }
+  }
+}
