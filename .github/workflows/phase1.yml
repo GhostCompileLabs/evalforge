@@ -1,8 +1,5 @@
 name: Phase 1 harness
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
     inputs:
       live_claude:
