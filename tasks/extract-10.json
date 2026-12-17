@@ -1,0 +1,19 @@
+{
+  "id": "extract-10",
+  "category": "structured_extraction",
+  "prompt": "Read the receipt record through the document tools and extract JSON fields receipt_id, amount_cents (integer), currency, refund (boolean).",
+  "expected_outcome": {
+    "answer": {
+      "receipt_id": "RC-14",
+      "amount_cents": 1845,
+      "currency": "EUR",
+      "refund": true
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "record": "Receipt RC-14; total EUR 18.45; refund: yes."
+    }
+  }
+}
