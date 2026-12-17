@@ -1,0 +1,42 @@
+name: Phase 2 matrix
+on:
+  workflow_dispatch:
+    inputs:
+      live_matrix:
+        description: "Run live 120-attempt matrix (uses paid API credits)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[langgraph]'
+      - run: python -m unittest discover -s tests -v
+      - name: Validate live provider schema
+        if: inputs.live_matrix
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: evalforge run --tasks tasks --frameworks raw --models claude,gpt --tasks-limit 1 --results preflight
+      - name: Run matrix
+        if: inputs.live_matrix
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: evalforge run --tasks tasks --frameworks langgraph,raw --models claude,gpt --failures tool_error,malformed,permission_denied --seeds 1 --tasks-limit 10 --workers 16
+      - name: Retain traces
+        if: always() && inputs.live_matrix
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-live-traces
+          path: |
+            results/traces/
+            preflight/traces/
+          if-no-files-found: error
