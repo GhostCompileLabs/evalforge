@@ -1,12 +1,28 @@
-"""Minimal HTTP provider boundary. No SDK, no automatic retries."""
+"""HTTP clients with one structured-action schema and visible transport errors."""
 from __future__ import annotations
 
 import json
 import os
+import threading
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+ACTION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "action": {"type": "string", "enum": ["tool", "finish"]},
+        "tool": {"type": "string"},
+        "args_json": {"type": "string"},
+        "answer_json": {"type": "string"},
+        "decision": {"type": "string"},
+        "acknowledged_error": {"type": "boolean"},
+    },
+    "required": ["action", "tool", "args_json", "answer_json", "decision", "acknowledged_error"],
+    "additionalProperties": False,
+}
 
 
 class ConfigurationError(ValueError):
@@ -42,23 +58,47 @@ class HTTPModelClient:
             self.key = os.getenv("ANTHROPIC_API_KEY")
             self.key_name = "ANTHROPIC_API_KEY"
             self.url = "https://api.anthropic.com/v1/messages"
+            rpm = float(os.getenv("EVALFORGE_CLAUDE_RPM", "45"))
         elif alias == "gpt":
             self.model_id = os.getenv("EVALFORGE_GPT_MODEL", "gpt-4.1-mini-2025-04-14")
             self.key = os.getenv("OPENAI_API_KEY")
             self.key_name = "OPENAI_API_KEY"
             self.url = "https://api.openai.com/v1/chat/completions"
+            rpm = float(os.getenv("EVALFORGE_GPT_RPM", "120"))
+        elif alias == "ollama":
+            self.model_id = os.getenv("EVALFORGE_OLLAMA_MODEL", "llama3.2")
+            self.key, self.key_name = "local", ""
+            self.url = os.getenv("OLLAMA_HOST", "http://localhost:11434").rstrip("/") + "/api/chat"
+            rpm = 120
+            try:
+                with urlopen(self.url.rsplit("/", 1)[0] + "/tags", timeout=3) as resp:
+                    models = json.load(resp).get("models", [])
+                if not any(x.get("name") in {self.model_id, self.model_id + ":latest"} for x in models):
+                    raise ConfigurationError("Ollama model unavailable; install it with ollama pull")
+            except (OSError, ValueError):
+                raise ConfigurationError("Ollama unavailable or requested model not installed; skipped") from None
+            self.provenance = "local_model"
         else:
             raise ConfigurationError(f"unsupported model: {alias}")
         if not self.key:
             raise ConfigurationError(f"{self.key_name} is not set; no live call was made.")
+        if rpm <= 0:
+            raise ConfigurationError("RPM limits must be positive")
+        self._interval = 60 / rpm
+        self._lock = threading.Lock()
+        self._next = 0.0
 
     def _post(self, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
+        # Shared per-model pace. There are no implicit retries.
+        with self._lock:
+            start = max(time.monotonic(), self._next)
+            self._next = start + self._interval
+        time.sleep(max(0, start - time.monotonic()))
         req = Request(self.url, json.dumps(payload).encode(), {"Content-Type": "application/json", **headers}, method="POST")
         try:
             with urlopen(req, timeout=45) as response:
                 return json.load(response)
         except HTTPError as exc:
-            # Never log headers, credentials, or arbitrary error response bodies.
             raise ProviderError(f"{self.alias} HTTP {exc.code}") from None
         except (URLError, TimeoutError, OSError) as exc:
             raise ProviderError(f"{self.alias} transport error ({type(exc).__name__})") from None
@@ -69,16 +109,23 @@ class HTTPModelClient:
         try:
             if self.alias == "claude":
                 body = self._post(
-                    {"model": self.model_id, "max_tokens": 700, "temperature": 0,
-                     "system": system, "messages": messages},
+                    {"model": self.model_id, "max_tokens": 450, "temperature": 0,
+                     "system": system, "messages": messages,
+                     "output_config": {"format": {"type": "json_schema", "schema": ACTION_SCHEMA}}},
                     {"x-api-key": self.key, "anthropic-version": "2023-06-01"},
                 )
                 text = "".join(c["text"] for c in body["content"] if c["type"] == "text")
                 usage = body["usage"]
                 return ModelReply(text, usage["input_tokens"], usage["output_tokens"])
+            if self.alias == "ollama":
+                body = self._post({"model": self.model_id, "stream": False, "format": ACTION_SCHEMA,
+                    "options": {"temperature": 0, "num_predict": 450},
+                    "messages": [{"role": "system", "content": system}, *messages]}, {})
+                return ModelReply(body["message"]["content"], body.get("prompt_eval_count", 0), body.get("eval_count", 0))
             body = self._post(
-                {"model": self.model_id, "max_completion_tokens": 700, "temperature": 0,
-                 "messages": [{"role": "system", "content": system}, *messages]},
+                {"model": self.model_id, "max_completion_tokens": 450, "temperature": 0,
+                 "messages": [{"role": "system", "content": system}, *messages],
+                 "response_format": {"type": "json_schema", "json_schema": {"name": "evalforge_action", "strict": True, "schema": ACTION_SCHEMA}}},
                 {"Authorization": f"Bearer {self.key}"},
             )
             usage = body["usage"]
