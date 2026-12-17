@@ -12,6 +12,7 @@ from time import perf_counter
 from uuid import uuid4
 
 from evalforge.adapters.langgraph_adapter import LangGraphAdapter
+from evalforge.adapters.budget import BudgetGuard
 from evalforge.adapters.providers import ConfigurationError, HTTPModelClient
 from evalforge.adapters.raw_loop_adapter import RawLoopAdapter
 from evalforge.failure_injection import MODES, InjectedAdapter
@@ -63,6 +64,10 @@ def run(args: argparse.Namespace, client_factory=HTTPModelClient) -> int:
             print(f"Skipped optional Ollama: {exc}", file=sys.stderr)
     if not clients:
         raise ConfigurationError("no available models")
+    budget = BudgetGuard(args.budget_usd) if getattr(args, "budget_usd", None) is not None else None
+    if budget:
+        for client in clients.values():
+            client.budget = budget
     if "langgraph" in args.frameworks:
         LangGraphAdapter(next(iter(clients.values())))  # fail before spending
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
@@ -91,6 +96,8 @@ def run(args: argparse.Namespace, client_factory=HTTPModelClient) -> int:
             completed += trace.status == "completed"
             print(f"{trace.task_id} / {trace.framework} / {trace.model} / {trace.failure_mode} / seed {trace.seed}: {trace.status} -> {path}", flush=True)
     print(f"Traces: {len(matrix)}; provider errors: {provider_errors}; completed: {completed}; injected: {triggered}; elapsed_s: {perf_counter()-started:.2f}; directory: {out}", flush=True)
+    if budget:
+        print(f"Estimated API spend: USD {budget.spent:.4f} (admission budget {budget.limit:.2f})")
     return 1 if provider_errors else 0
 
 
@@ -107,6 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     cmd.add_argument("--failure-rate", type=float, default=1.0)
     cmd.add_argument("--seeds", type=positive, default=1, help="Number of injection seeds (0 through N-1)")
     cmd.add_argument("--workers", type=positive, default=1)
+    cmd.add_argument("--budget-usd", type=float, help="Conservative token-based estimated spending cap for pinned paid models")
     return parser
 
 
