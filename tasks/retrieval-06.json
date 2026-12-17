@@ -1,0 +1,19 @@
+{
+  "id": "retrieval-06",
+  "category": "retrieval",
+  "prompt": "Find the current incident record and return a JSON object with owner, review_minutes (integer), source_id. Use document tools.",
+  "expected_outcome": {
+    "answer": {
+      "owner": "Morgan",
+      "review_minutes": 20,
+      "source_id": "current"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "current": "The current incident owner for payments is Morgan; review every 20 minutes.",
+      "archive": "Previous incident owner: River; review hourly."
+    }
+  }
+}
