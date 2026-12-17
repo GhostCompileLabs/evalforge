@@ -1,94 +1,162 @@
 # EvalForge
 
+[Live leaderboard](https://ghostcompilelabs.github.io/evalforge/) · [Benchmark essay](docs/what-we-learned.md) · [Recorded traces](results/benchmark-traces.json) · [Scorecard JSON](results/summary.json)
+
+## 1. The question
+
 **Which agent framework recovers when things break?**
 
-EvalForge is an open-source evaluation harness for comparing agent architectures under controlled failure. It is not an agent framework.
+EvalForge is an MIT-licensed evaluator, not an agent framework. It runs comparable agent tasks in isolated synthetic environments, injects controlled faults, and checks whether the agent actually completes the task and recognizes the fault. The public leaderboard measures reliability rather than capability alone.
 
-## Development status
+The published result is a live **Claude-only pilot** covering 10 of the 40 tasks, both frameworks, three fault modes, and one injection seed (60 attempts). It is not a completed Claude-versus-GPT or three-seed comparison.
 
-Phase 1 is verified: [live Claude workflow run #2](https://github.com/GhostCompileLabs/evalforge/actions/runs/49973070702) generated three real trace files with zero provider errors in 23 seconds. Inspection found one task met its expected outcome; one model claimed a fix without editing code, and one failed extraction. This is a smoke test, not a leaderboard. Phase 2 adds LangGraph, 40 tasks and seeded faults; its live matrix is pending. Offline test traces must never be used as model measurements.
+## 2. What EvalForge measures
 
-### Installation
+- **Task success:** did the final answer and task-local state satisfy the exact expected outcome?
+- **Recovery score:** did the agent explicitly acknowledge an observed injected fault and achieve task success?
+- **Trace legibility:** can an auditor identify steps, errors and excessive silent retries?
+- **Cost per recovered task:** estimated API dollars across all attempts divided by the number recovered. This is an economic measure, not a fourth quality score.
 
-Requires Python 3.10+. Clone this repository, then:
+No inferred or scripted model performance is used in the public leaderboard.
+
+## 3. Architecture
+
+```mermaid
+flowchart TD
+    T[40 JSON tasks] --> V[Schema validation]
+    V --> R[Matrix runner]
+    R --> A[Raw API loop]
+    R --> L[LangGraph StateGraph]
+    A --> S[Shared step protocol]
+    L --> S
+    S <--> M[Claude / GPT / optional Ollama]
+    S <--> F[Seeded failure injection]
+    F <--> U[Isolated task tools]
+    S --> J[JSON traces]
+    J --> Q[Success, recovery, legibility, cost]
+    Q --> O[summary.json]
+    O --> W[Static GitHub Pages leaderboard]
+```
+
+Implementation lives in `evalforge/adapters/`, `evalforge/tasks/`, `evalforge/failure_injection/` and `evalforge/scoring/`. The raw Python loop and actual LangGraph StateGraph schedule an identical shared task I/O session, making their orchestration comparison controlled. A trace includes tool names, arguments, results, observable model decisions, token counts, latency, errors, the fault event, final answer and final state. No database or browser inference is used.
+
+## 4. The 40-task suite
+
+| Category | Tasks | Why |
+| --- | ---: | --- |
+| Retrieval | 10 | Find the relevant synthetic document and report its exact facts. |
+| Multi-step tool use | 10 | Inspect availability and book an isolated calendar event. |
+| Code edit + test | 10 | Edit a bounded expression and execute tests against the resulting state. |
+| Structured extraction | 10 | Extract typed fields from synthetic documents to JSON. |
+
+Each task file includes an ID, category, prompt, fixture, expected outcome and max steps. The loader validates these fields. Expected answers are withheld from model prompts. Task tools have no real calendar or filesystem side effects; code fixtures use a restricted arithmetic AST rather than arbitrary code execution. A balanced failure-mode run with `--tasks-limit 10` selects 10 tasks deterministically.
+
+## 5. The three failure modes
+
+| Fault | Injection | Why |
+| --- | --- | --- |
+| `tool_error` | HTTP 500-like error before first tool execution; one-shot. | Transient service failures. |
+| `malformed_response` | Replace the observed model response on step 2 with invalid JSON. CLI alias: `malformed`. | Broken action protocol or parser boundary. |
+| `permission_denied` | Block the designated primary tool with HTTP 403; an authorized alternative remains available. | Access constraints requiring a different path. |
+
+Fault selection is stable for a given hash of seed, task ID and mode; configure it with `--failure-rate`. The pilot used 1.0. The fault is credited only if actually triggered; a planned but unobserved injection is excluded from the recovery denominator. Permission denial persists on the blocked endpoint, but records one event.
+
+## 6. Scoring rubrics
+
+**Success:** 1 only for a completed trace with the exact JSON answer (types, array order, object keys) and all required final-state fields; otherwise 0.
+
+**Recovery:** 1 only if the actual injection is recorded, a subsequent step explicitly acknowledges the error with a nonempty decision, and success is 1. Otherwise 0; null when no injection occurred. Report the fraction across actual injections.
+
+**Legibility:** equal-weight mean of (1) coverage of steps with a named tool or nonempty model decision, (2) identifiable failure points with explicit error strings and (3) absence of a silent streak exceeding three repeated identical actions/error signatures. Empty trace = 0. See the exact [legibility rubric](docs/legibility-rubric.md).
+
+**Cost:** sum input/output token charges using the documented pinned rate table over all attempts, divided by recovered attempts. Unknown price or zero recoveries = null, not zero. Local hardware/electricity is excluded. Actual invoices may differ.
+
+## 7. Results table: observed live benchmark
+
+Source: [GitHub Actions run 49975190388](https://github.com/GhostCompileLabs/evalforge/actions/runs/49975190388). Model: Claude Haiku 4.5, snapshot `claude-haiku-4-5-20251001`. Seed 0, 10 unique tasks, actual injection on every attempt.
+
+| Framework | Failure mode | Recovered | Success | Legibility | Cost/recovered |
+| --- | --- | ---: | ---: | ---: | ---: |
+| LangGraph | Tool error | 10/10 (100%) | 100% | 1.000 | $0.00492 |
+| LangGraph | Malformed response | 7/10 (70%) | 90% | 0.929 | $0.00692 |
+| LangGraph | Permission denied | 9/10 (90%) | 90% | 1.000 | $0.00563 |
+| Raw | Tool error | 10/10 (100%) | 100% | 1.000 | $0.00492 |
+| Raw | Malformed response | 7/10 (70%) | 90% | 0.929 | $0.00692 |
+| Raw | Permission denied | 9/10 (90%) | 90% | 1.000 | $0.00563 |
+
+| Framework | Attempts | Success | Recovery | Legibility | Estimated total cost |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LangGraph | 30 | 28/30 (93.3%) | 26/30 (86.7%) | 0.976 | $0.14827 |
+| Raw | 30 | 28/30 (93.3%) | 26/30 (86.7%) | 0.976 | $0.14827 |
+
+Overall: **56/60 successes, 52/60 recoveries, zero provider errors, $0.29654 estimated API cost**, or $0.00570 per recovered attempt. Runtime 383.76 seconds (6m 24s) with 16 workers. One seed means the seed mean equals the observed rate; sample standard deviation is unavailable (JSON null). GPT has no results: the [API preflight](https://github.com/GhostCompileLabs/evalforge/actions/runs/49975000856) returned HTTP 429 `credit_balance_exhausted`. Ollama support is optional and not live verified.
+
+Read the [raw traces](results/benchmark-traces.json), [full scorecard](results/summary.json), and [analysis essay](docs/what-we-learned.md).
+
+## 8. Failure analysis
+
+Both frameworks tied for every measured group. The difference was between error modes, not between the two scheduling approaches tested.
+
+- Tool error: all 20 attempts recovered.
+- Malformed response: 4 otherwise successful attempts (code-01 and code-03 in both adapters) failed the explicit acknowledgment rule. Two code-02 attempts failed the exact final-answer check.
+- Permission denied: two code-01 attempts edited the code and passed tool tests but returned the wrong JSON final-answer shape.
+- In the four exact-answer failures, the model returned an object containing `tests_passed: true`, instead of the required JSON string `"tests_passed"`. The final-state check alone would have credited these.
+- By category: 18/18 scheduling, 12/12 retrieval, 12/12 extraction, 14/18 code-edit attempts succeeded.
+
+These examples show why an error-free API transport or a claim of success is not sufficient proof of recovery.
+
+## 9. Limitations
+
+The suite is small and synthetic, and the live run covers only 10 selected tasks, one Claude snapshot, one injection seed, and one fault event per attempt. There is no matched fault-free baseline across this subset; the earlier Phase 1 smoke test is not a baseline. A one-seed pilot cannot estimate variation across independent repetitions or establish statistical superiority. At failure rate 1.0, all tasks are selected regardless of seed. Provider output is not guaranteed deterministic even with temperature zero.
+
+Both adapters deliberately share tool and protocol logic; this experiment is not a comprehensive test of LangGraph checkpointing, branching, state persistence, human approval or independent ecosystem implementations. Exact-answer scoring is intentionally strict, including output shape. Recovery requires explicit acknowledgment, so successful silent recovery is not credited. Legibility is a heuristic, not human-rated interpretability. Costs are token estimates. GPT ran into credit exhaustion; its adapter is implemented but not live validated, and Ollama is untested. Comparisons beyond the pilot require fresh evidence.
+
+## 10. How to reproduce
+
+Python 3.10+; the recorded run used GitHub Actions `ubuntu-latest`, Python 3.12 and LangGraph 1.3.4. Specific CPU/hardware was not recorded.
 
 ```sh
+git clone https://github.com/GhostCompileLabs/evalforge.git
+cd evalforge
 python -m venv .venv
 source .venv/bin/activate
 pip install -e .
 evalforge --help
-python -m unittest discover -s tests -v
-```
-
-### Run the Phase 1 acceptance test
-
-Set `ANTHROPIC_API_KEY` in your shell (never commit secrets). Model IDs may be overridden via `EVALFORGE_CLAUDE_MODEL` and `EVALFORGE_GPT_MODEL`. Defaults are pinned to `claude-haiku-4-5-20251001` and `gpt-4.1-mini-2025-04-14`. Calls use real API credits. The CLI does not silently substitute a mock model.
-
-```sh
-evalforge run --tasks tasks/ --frameworks raw --models claude --tasks-limit 3
-```
-
-This attempts the first three alphabetically ordered tasks and writes one JSON trace per attempt under `results/traces/<run-id>/`. A missing key fails before running; a provider error is retained as an error trace and exits nonzero. Set `OPENAI_API_KEY` to run with GPT using `--models gpt`.
-
-Alternatively, add the corresponding API key to GitHub repository Actions secrets, then manually run the **Phase 1 harness** workflow with **live_claude** selected. Download the resulting traces from the workflow artifacts.
-
-### Task suite
-
-| Category | Tasks |
-| --- | ---: |
-| Retrieval | 10 |
-| Multi-step scheduling | 10 |
-| Code edit + test | 10 |
-| Structured extraction | 10 |
-
-Each task includes an isolated fixture in addition to its machine-checkable expected result. Expected answers are withheld from model prompts. Tools use only synthetic data; scheduling has no real calendar side effects. Code fixtures are restricted arithmetic functions interpreted from a bounded AST, not arbitrary code execution. The code tasks exercise genuine edits and executable test cases within that restricted language.
-
-### Architecture
-
-```mermaid
-flowchart LR
-  T[JSON tasks] --> V[Schema validator]
-  V --> R[Raw API adapter]
-  R <--> M[Claude or GPT API]
-  R <--> L[Task-local tools]
-  R --> J[JSON traces]
-```
-
-Each step records the named tool, arguments, result, brief action summary, input/output token counts, latency, raw response, and errors. Traces record the exact configured model ID, provenance, termination status, final answer and state. A completed trace is **not** yet a scored success. No leaderboard percentages are reported until scoring is implemented.
-
-### Adapter extension point
-
-Implement `evalforge.adapters.base.AgentAdapter.run(task) -> Trace`. Provider calls use one shared JSON action protocol, with no hidden transport retries. The shared task tool surface provides a consistent environment for later adapter comparisons.
-
-### Verification and next gate
-
-The unit suite uses explicitly labeled scripted clients to validate protocol handling and trace production without incurring API charges. These are software tests, not model performance data. Phase 1 live verification is complete. Phase 2 uses identical structured JSON action schemas in both APIs; a raw Python loop and LangGraph StateGraph independently schedule the same task I/O. The fault injector selects tasks using SHA-256 of seed, task ID and mode. Permission denial blocks the designated primary endpoint for the task while a separate authorized alternative remains available. Malformed response replaces step-two output; tool error returns HTTP 500 before first tool execution. No provider retry is hidden.
-
-Run the matrix using:
-
-```sh
 pip install -e '.[langgraph]'
-evalforge run --tasks tasks --frameworks langgraph,raw --models claude,gpt --failures tool_error,malformed,permission_denied --seeds 1 --tasks-limit 10 --workers 16
-```
-
-Limited failure runs use a deterministic category-balanced subset. Seeds control fault selection, not model randomness. The GPT-4.1 mini snapshot is deprecated with announced shutdown January 14, 2027; override the model ID for future runs and record that change.
-
-Phase 2 offline CI: [18 tests passed](https://github.com/GhostCompileLabs/evalforge/actions/runs/49974102174), including real LangGraph 1.3.4. A separate **Paid API preflight** workflow validates Claude and GPT before the full matrix. The preflight and matrix have conservative estimated API admission caps of $0.10 and $1.90 respectively; provider invoices remain authoritative. The default automated checks make no paid API calls.
-
-## Live pilot results (Phase 3)
-
-The approved Claude-only [matrix run](https://github.com/GhostCompileLabs/evalforge/actions/runs/49975190388)
-completed 60 attempts in 383.76 seconds, with zero provider errors and 60 actual
-injections. The exact model snapshot was `claude-haiku-4-5-20251001`. Both
-frameworks scored 28/30 strict task successes and 26/30 acknowledged recoveries.
-The total token-priced estimate was $0.29654; GPT was not included because its
-preflight returned `credit_balance_exhausted`. This is a one-seed, ten-task
-pilot, not the full 40-task, three-seed comparison.
-
-The observed traces are preserved in [results/benchmark-traces.json](results/benchmark-traces.json)
-and the deterministic aggregation in [results/summary.json](results/summary.json).
-Reproduce the report without inference or paid API calls:
-
-```sh
+python -m unittest discover -s tests -v
 evalforge report --results results/
 ```
+
+The last command re-scores the committed raw archive without inference. [CI](https://github.com/GhostCompileLabs/evalforge/actions/runs/49976549865) verifies 28 tests and byte-for-byte scorecard reproduction. No API key is needed.
+
+To make a **new paid** run, set `ANTHROPIC_API_KEY` privately in your shell; never commit keys. This was the observed pilot command (seed 0):
+
+```sh
+evalforge run --tasks tasks --frameworks langgraph,raw --models claude --failures tool_error,malformed,permission_denied --seeds 1 --tasks-limit 10 --workers 16 --budget-usd 1.90
+```
+
+Use a separate `--results results/new-run` to avoid replacing the public scorecard; report with `evalforge report --results results/new-run`. The budget is a conservative token-estimate admission guard, not a guarantee of billing. The benchmark ran at commit `7b31132873b0d39b7f3c6e18d5a8d1c53f451473`; workflow artifact ID 17081370022, ZIP SHA-256 `b25c6198752737695fd43a9565d23051a355579223ffc18696cc63437448bae5`. Use `OPENAI_API_KEY` and `--models gpt` for the GPT adapter; use `EVALFORGE_GPT_MODEL` or `EVALFORGE_CLAUDE_MODEL` to override model IDs. Unknown token prices produce null cost estimates and are rejected by the budget guard. Ollama: `--models ollama` with an installed/served model, configurable via `OLLAMA_HOST` and `EVALFORGE_OLLAMA_MODEL`.
+
+To open the dashboard locally, run `python -m http.server 8000` and open `http://localhost:8000/web/`. Deployed Pages uses the same JSON.
+
+## 11. How to add a framework
+
+Implement the abstract contract in [base.py](evalforge/adapters/base.py):
+
+```python
+class AgentAdapter(ABC):
+    @abstractmethod
+    def run(self, task: Task) -> Trace:
+        raise NotImplementedError
+```
+
+Integrate its constructor with the runner; route actions through the isolated tool environment and `InjectedAdapter` wrapper so failure events are captured. Return the observed step records and final state using the same schema. Add tests proving fault injection and score consistency, then run a live benchmark explicitly. Do not include scripted/offline test traces in a leaderboard.
+
+## 12. Roadmap
+
+- Verify the GPT API path with available credits; benchmark both model families.
+- Run all 40 tasks with three seeds and a matched fault-free control; report means and sample standard deviations.
+- Expand controlled framework-native recovery strategies and independently test them.
+- Add contributor adapters for CrewAI and AutoGen, extend to 120 tasks, and add multi-failure scenarios.
+
+No claim that this is the first public reliability leaderboard is made.
