@@ -1,0 +1,19 @@
+{
+  "id": "retrieval-04",
+  "category": "retrieval",
+  "prompt": "Find the current retention record and return a JSON object with retention_days (integer), storage (string: cold or hot), source_id. Use document tools.",
+  "expected_outcome": {
+    "answer": {
+      "retention_days": 90,
+      "storage": "cold",
+      "source_id": "current"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "current": "Current audit policy retains records 90 days in cold storage.",
+      "archive": "Archived policy retains records 30 days."
+    }
+  }
+}
