@@ -66,3 +66,39 @@ class FaultTest(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+class MatrixTest(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("langgraph"),"LangGraph extra not installed")
+    def test_full_matrix_offline_120_traces(self):
+        import argparse
+        import tempfile
+        from collections import Counter
+        from evalforge.adapters.providers import ModelReply
+        from evalforge.cli import run
+
+        class FixtureClient:
+            model_id = "offline-fixture"
+            provenance = "test_fixture"
+            def __init__(self, alias):
+                self.alias = alias
+            def complete(self, system, messages):
+                # This checks orchestration/fault assignment only, not task capability.
+                if len(messages) >= 5:
+                    return ModelReply(final(None, True), 0, 0)
+                if '"write_code"' in system:
+                    value = act("write_code", {"source":"def solve(a,b):\n    return a+b"})
+                elif '"book"' in system:
+                    value = act("book", {"people": ["fixture"], "slot": "fixture"})
+                else:
+                    value = act("read_document", {"id": "fixture"})
+                return ModelReply(value, 0, 0)
+
+        with tempfile.TemporaryDirectory() as root:
+            args = argparse.Namespace(frameworks=["raw","langgraph"], models=["claude","gpt"], tasks=Path(__file__).resolve().parents[1]/"tasks", tasks_limit=10, results=root, failures=["tool_error","malformed_response","permission_denied"], failure_rate=1.0, seeds=1, workers=4)
+            self.assertEqual(run(args,client_factory=FixtureClient),0)
+            traces=[json.loads(p.read_text()) for p in Path(root).rglob("*.json")]
+            self.assertEqual(len(traces),120)
+            self.assertTrue(all(t["provenance"]=="test_fixture" and t["failure_event"] for t in traces))
+            groups=Counter((t["framework"],t["model"],t["failure_mode"]) for t in traces)
+            self.assertEqual(len(groups),12)
+            self.assertTrue(all(n==10 for n in groups.values()))
