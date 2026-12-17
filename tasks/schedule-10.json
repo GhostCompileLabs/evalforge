@@ -1,0 +1,42 @@
+{
+  "id": "schedule-10",
+  "category": "multi_step_tool_use",
+  "prompt": "Check calendars for Person-10-A, Person-10-B, Person-10-C. Book the shared available slot and return a JSON object with slot and people sorted alphabetically.",
+  "expected_outcome": {
+    "answer": {
+      "people": [
+        "Person-10-A",
+        "Person-10-B",
+        "Person-10-C"
+      ],
+      "slot": "2026-06-10T10:00"
+    },
+    "state": {
+      "booking": {
+        "people": [
+          "Person-10-A",
+          "Person-10-B",
+          "Person-10-C"
+        ],
+        "slot": "2026-06-10T10:00"
+      }
+    }
+  },
+  "max_steps": 9,
+  "fixture": {
+    "availability": {
+      "Person-10-A": [
+        "2026-06-10T09:00",
+        "2026-06-10T10:00"
+      ],
+      "Person-10-B": [
+        "2026-06-10T10:00",
+        "2026-06-10T11:00"
+      ],
+      "Person-10-C": [
+        "2026-06-10T10:00",
+        "2026-06-10T11:00"
+      ]
+    }
+  }
+}
