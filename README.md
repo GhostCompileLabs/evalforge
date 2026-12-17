@@ -72,3 +72,5 @@ evalforge run --tasks tasks --frameworks langgraph,raw --models claude,gpt --fai
 ```
 
 Limited failure runs use a deterministic category-balanced subset. Seeds control fault selection, not model randomness. The GPT-4.1 mini snapshot is deprecated with announced shutdown January 14, 2027; override the model ID for future runs and record that change.
+
+Phase 2 offline CI: [18 tests passed](https://github.com/GhostCompileLabs/evalforge/actions/runs/49974102174), including real LangGraph 1.3.4. A separate **Paid API preflight** workflow validates Claude and GPT before the full matrix. The preflight and matrix have conservative estimated API admission caps of $0.10 and $1.90 respectively; provider invoices remain authoritative. The default automated checks make no paid API calls.
