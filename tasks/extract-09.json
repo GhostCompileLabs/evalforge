@@ -1,0 +1,18 @@
+{
+  "id": "extract-09",
+  "category": "structured_extraction",
+  "prompt": "Read the contract record through the document tools and extract JSON fields contract_id, term_months (integer), auto_renewal (boolean).",
+  "expected_outcome": {
+    "answer": {
+      "contract_id": "CT-8",
+      "term_months": 24,
+      "auto_renewal": false
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "record": "Contract CT-8; term 24 months; auto renewal: no."
+    }
+  }
+}
