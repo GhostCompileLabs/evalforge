@@ -1,0 +1,33 @@
+name: Paid API preflight
+on:
+  workflow_dispatch:
+    inputs:
+      live_preflight:
+        description: "Run one Claude and one GPT task, with a $0.10 estimated spend cap"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: inputs.live_preflight
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e .
+      - name: Verify Claude and GPT schemas
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: evalforge run --tasks tasks --frameworks raw --models claude,gpt --tasks-limit 1 --budget-usd 0.10
+      - name: Retain traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preflight-traces
+          path: results/traces/
+          if-no-files-found: error
