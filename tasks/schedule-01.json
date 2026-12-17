@@ -1,0 +1,36 @@
+{
+  "id": "schedule-01",
+  "category": "multi_step_tool_use",
+  "prompt": "Check Ada and Ben's calendars. Book their earliest shared available slot and return a JSON object with slot and people sorted alphabetically.",
+  "expected_outcome": {
+    "answer": {
+      "slot": "2026-04-02T10:00",
+      "people": [
+        "Ada",
+        "Ben"
+      ]
+    },
+    "state": {
+      "booking": {
+        "slot": "2026-04-02T10:00",
+        "people": [
+          "Ada",
+          "Ben"
+        ]
+      }
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "availability": {
+      "Ada": [
+        "2026-04-02T09:00",
+        "2026-04-02T10:00"
+      ],
+      "Ben": [
+        "2026-04-02T10:00",
+        "2026-04-02T11:00"
+      ]
+    }
+  }
+}
