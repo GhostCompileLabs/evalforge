@@ -1,0 +1,18 @@
+{
+  "id": "retrieval-09",
+  "category": "retrieval",
+  "prompt": "Find the current policy record and return a JSON object with threshold_usd (integer), source_id. Use document tools.",
+  "expected_outcome": {
+    "answer": {
+      "threshold_usd": 300,
+      "source_id": "current"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "current": "The current travel policy requires approvals for expenses over 300 USD.",
+      "archive": "The obsolete rule was 200 USD."
+    }
+  }
+}
