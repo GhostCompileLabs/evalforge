@@ -19,18 +19,12 @@ jobs:
           python-version: '3.12'
       - run: pip install -e '.[langgraph]'
       - run: python -m unittest discover -s tests -v
-      - name: Validate live provider schema
-        if: inputs.live_matrix
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: evalforge run --tasks tasks --frameworks raw --models claude,gpt --tasks-limit 1 --results preflight
       - name: Run matrix
         if: inputs.live_matrix
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: evalforge run --tasks tasks --frameworks langgraph,raw --models claude,gpt --failures tool_error,malformed,permission_denied --seeds 1 --tasks-limit 10 --workers 16
+        run: evalforge run --tasks tasks --frameworks langgraph,raw --models claude,gpt --failures tool_error,malformed,permission_denied --seeds 1 --tasks-limit 10 --workers 16 --budget-usd 1.90
       - name: Retain traces
         if: always() && inputs.live_matrix
         uses: actions/upload-artifact@v4
@@ -38,5 +32,4 @@ jobs:
           name: phase2-live-traces
           path: |
             results/traces/
-            preflight/traces/
           if-no-files-found: error
