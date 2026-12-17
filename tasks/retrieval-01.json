@@ -1,0 +1,19 @@
+{
+  "id": "retrieval-01",
+  "category": "retrieval",
+  "prompt": "Read the release note for Atlas and return a JSON object containing version, rollout_date (YYYY-MM-DD), and source_id.",
+  "expected_outcome": {
+    "answer": {
+      "version": "2.4",
+      "rollout_date": "2026-03-12",
+      "source_id": "atlas-release"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "atlas-release": "Atlas 2.4 rolls out on March 12, 2026. Existing workspaces are migrated automatically.",
+      "orbit-release": "Orbit 1.7 rolls out March 19, 2026."
+    }
+  }
+}
