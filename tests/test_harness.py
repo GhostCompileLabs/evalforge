@@ -43,10 +43,10 @@ class HarnessTests(unittest.TestCase):
     def setUp(self):
         self.tasks = {t.id: t for t in load_tasks(TASKS)}
 
-    def test_load_10(self):
-        self.assertEqual(len(self.tasks), 10)
+    def test_load_40(self):
+        self.assertEqual(len(self.tasks), 40)
         self.assertEqual(Counter(t.category for t in self.tasks.values()),
-                         {"retrieval": 3, "multi_step_tool_use": 3, "code_edit_test": 2, "structured_extraction": 2})
+                         {"retrieval": 10, "multi_step_tool_use": 10, "code_edit_test": 10, "structured_extraction": 10})
 
     def test_validation(self):
         with self.assertRaises(ValueError):
