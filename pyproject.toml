@@ -4,11 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "evalforge"
-version = "0.1.0"
+version = "0.2.0"
 description = "Reliability evaluation harness for agent architectures"
 requires-python = ">=3.10"
 license = "MIT"
 dependencies = []
+
+[project.optional-dependencies]
+langgraph = ["langgraph>=1.0,<2"]
 
 [project.scripts]
 evalforge = "evalforge.cli:main"
