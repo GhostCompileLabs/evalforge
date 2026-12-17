@@ -10,6 +10,8 @@ from typing import Any, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from evalforge.adapters.budget import BudgetGuard, BudgetExhausted
+
 ACTION_SCHEMA = {
     "type": "object",
     "properties": {
@@ -50,6 +52,7 @@ class ModelClient(Protocol):
 
 class HTTPModelClient:
     provenance = "live_api"
+    budget: BudgetGuard | None = None
 
     def __init__(self, alias: str):
         self.alias = alias
@@ -94,16 +97,31 @@ class HTTPModelClient:
             start = max(time.monotonic(), self._next)
             self._next = start + self._interval
         time.sleep(max(0, start - time.monotonic()))
-        req = Request(self.url, json.dumps(payload).encode(), {"Content-Type": "application/json", **headers}, method="POST")
+        encoded = json.dumps(payload).encode()
+        reservation = None
+        if self.budget and self.alias != "ollama":
+            try:
+                reservation = self.budget.reserve(self.model_id, len(encoded), 450)
+            except BudgetExhausted as exc:
+                raise ProviderError(str(exc)) from None
+        req = Request(self.url, encoded, {"Content-Type": "application/json", **headers}, method="POST")
+        body = None
         try:
             with urlopen(req, timeout=45) as response:
-                return json.load(response)
+                body = json.load(response)
+                return body
         except HTTPError as exc:
             raise ProviderError(f"{self.alias} HTTP {exc.code}") from None
         except (URLError, TimeoutError, OSError) as exc:
             raise ProviderError(f"{self.alias} transport error ({type(exc).__name__})") from None
         except (ValueError, TypeError):
             raise ProviderError(f"{self.alias} invalid response envelope") from None
+        finally:
+            if reservation:
+                usage = body.get("usage", {}) if isinstance(body, dict) else {}
+                inp = usage.get("input_tokens", usage.get("prompt_tokens"))
+                out = usage.get("output_tokens", usage.get("completion_tokens"))
+                self.budget.settle(reservation, inp, out)
 
     def complete(self, system: str, messages: list[dict[str, str]]) -> ModelReply:
         try:
