@@ -1,0 +1,18 @@
+{
+  "id": "extract-03",
+  "category": "structured_extraction",
+  "prompt": "Read the purchase order record through the document tools and extract JSON fields order_id, amount_cents (integer), currency.",
+  "expected_outcome": {
+    "answer": {
+      "order_id": "PO-019",
+      "amount_cents": 3700,
+      "currency": "CAD"
+    }
+  },
+  "max_steps": 8,
+  "fixture": {
+    "documents": {
+      "record": "PO-019 | Total: 3700 cents | currency CAD"
+    }
+  }
+}
