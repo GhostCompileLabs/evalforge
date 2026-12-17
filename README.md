@@ -4,9 +4,9 @@
 
 EvalForge is an open-source evaluation harness for comparing agent architectures under controlled failure. It is not an agent framework.
 
-## Phase 1: harness
+## Development status
 
-This initial release contains the raw API adapter, a validated ten-task synthetic suite, isolated tools, an installable CLI, and JSON traces. LangGraph, controlled failure injection, scoring, the public leaderboard, and the findings essay are planned for later phases. There are **no live benchmark results yet**; offline test traces must never be used as model measurements.
+Phase 1 is verified: [live Claude workflow run #2](https://github.com/GhostCompileLabs/evalforge/actions/runs/49973070702) generated three real trace files with zero provider errors in 23 seconds. Inspection found one task met its expected outcome; one model claimed a fix without editing code, and one failed extraction. This is a smoke test, not a leaderboard. Phase 2 adds LangGraph, 40 tasks and seeded faults; its live matrix is pending. Offline test traces must never be used as model measurements.
 
 ### Installation
 
@@ -34,12 +34,12 @@ Alternatively, add the corresponding API key to GitHub repository Actions secret
 
 ### Task suite
 
-| Category | Phase 1 tasks |
+| Category | Tasks |
 | --- | ---: |
-| Retrieval | 3 |
-| Multi-step scheduling | 3 |
-| Code edit + test | 2 |
-| Structured extraction | 2 |
+| Retrieval | 10 |
+| Multi-step scheduling | 10 |
+| Code edit + test | 10 |
+| Structured extraction | 10 |
 
 Each task includes an isolated fixture in addition to its machine-checkable expected result. Expected answers are withheld from model prompts. Tools use only synthetic data; scheduling has no real calendar side effects. Code fixtures are restricted arithmetic functions interpreted from a bounded AST, not arbitrary code execution. The code tasks exercise genuine edits and executable test cases within that restricted language.
 
@@ -54,7 +54,7 @@ flowchart LR
   R --> J[JSON traces]
 ```
 
-Each step records the named tool, arguments, result, brief action summary, input/output token counts, latency, raw response, and errors. Traces record the exact configured model ID, provenance, termination status, final answer and state. A completed trace is **not** yet a scored success. No benchmark percentages are reported in Phase 1.
+Each step records the named tool, arguments, result, brief action summary, input/output token counts, latency, raw response, and errors. Traces record the exact configured model ID, provenance, termination status, final answer and state. A completed trace is **not** yet a scored success. No leaderboard percentages are reported until scoring is implemented.
 
 ### Adapter extension point
 
@@ -62,4 +62,13 @@ Implement `evalforge.adapters.base.AgentAdapter.run(task) -> Trace`. Provider ca
 
 ### Verification and next gate
 
-The unit suite uses explicitly labeled scripted clients to validate protocol handling and trace production without incurring API charges. These are software tests, not model performance data. Phase 1 is live-verified only after observing three real Claude traces. Phase 2 will add LangGraph and seed-controlled fault injection, followed by the remaining 30 tasks.
+The unit suite uses explicitly labeled scripted clients to validate protocol handling and trace production without incurring API charges. These are software tests, not model performance data. Phase 1 live verification is complete. Phase 2 uses identical structured JSON action schemas in both APIs; a raw Python loop and LangGraph StateGraph independently schedule the same task I/O. The fault injector selects tasks using SHA-256 of seed, task ID and mode. Permission denial blocks the designated primary endpoint for the task while a separate authorized alternative remains available. Malformed response replaces step-two output; tool error returns HTTP 500 before first tool execution. No provider retry is hidden.
+
+Run the matrix using:
+
+```sh
+pip install -e '.[langgraph]'
+evalforge run --tasks tasks --frameworks langgraph,raw --models claude,gpt --failures tool_error,malformed,permission_denied --seeds 1 --tasks-limit 10 --workers 16
+```
+
+Limited failure runs use a deterministic category-balanced subset. Seeds control fault selection, not model randomness. The GPT-4.1 mini snapshot is deprecated with announced shutdown January 14, 2027; override the model ID for future runs and record that change.
