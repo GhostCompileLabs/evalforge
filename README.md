@@ -2,6 +2,30 @@
 
 [Live leaderboard](https://ghostcompilelabs.github.io/evalforge/) · [Benchmark essay](docs/what-we-learned.md) · [Recorded traces](results/benchmark-traces.json) · [Scorecard JSON](results/summary.json)
 
+## Results at a glance
+
+**Tested:** How two agent implementations recover from injected tool errors, malformed responses and permission denials. The live pilot used Claude Haiku 4.5, a raw Python API loop and LangGraph, 10 synthetic tasks and one injection seed (60 attempts).
+
+| Task success | Verified recovery | Estimated API cost |
+| ---: | ---: | ---: |
+| **56/60 (93.3%)** | **52/60 (86.7%)** | **$0.29654** |
+
+Recovery by failure type (both implementations combined; each full bar represents 20 attempts):
+
+```text
+Tool error          ████████████████████  20/20  100%
+Permission denied   ██████████████████░░  18/20   90%
+Malformed response  ██████████████░░░░░░  14/20   70%
+```
+
+**What broke:** Malformed responses were hardest to recover from. Four otherwise successful attempts did not explicitly acknowledge the fault; two others failed the exact-answer check. Two permission-denied attempts also failed the exact-answer check.
+
+**What we learned:** Both implementations tied in this pilot (26/30 recoveries each). Failure type mattered more than the orchestration choice in this setup.
+
+**Limits:** This is a small, synthetic, single-model, single-seed pilot, not a production benchmark or evidence of statistical equivalence. GPT and Ollama have no live results.
+
+[Scorecard](results/summary.json) · [Raw traces](results/benchmark-traces.json) · [Recorded GitHub Actions run](https://github.com/GhostCompileLabs/evalforge/actions/runs/49975190388)
+
 ## 1. The question
 
 **Which agent framework recovers when things break?**
